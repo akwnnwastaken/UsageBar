@@ -6,8 +6,9 @@ UsageBar uses a solo maintainer model. macOS `v2.5.3` and Windows
 build. Pull requests still build and test both platforms. A manual dispatch
 with empty inputs produces staging artifacts for the selected platform.
 The existing signed macOS `v2.5.0` and `v2.5.1` tags record unpublished
-candidates. The `v2.5.1` release stays in draft. macOS `v2.5.2` (build 40) is
-published. The next macOS release uses `v2.5.3` (build 41).
+candidates. The `v2.5.1` release stays in draft. macOS `v2.5.2` (build 40)
+and `v2.5.3` (build 41) are published. The next macOS release uses `v2.5.4`
+(build 42) or a later version.
 
 ## Repository setup
 

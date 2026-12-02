@@ -9,7 +9,7 @@ Releases before v1.5.2 are listed on the
 
 ## [Unreleased]
 
-## macOS 2.5.3 (unpublished)
+## macOS 2.5.3 - 2026-12-02
 
 ### Changed
 - macOS: the bottom of the menu is a compact bar with labelled buttons for language, **Start at login** and **Diagnostics** (copies the diagnostics summary), above a caption line with the last update time and version. The separate **Refresh now** row is gone; refresh with the circular-arrow button on the first card. **Usage history** sits with the other settings, above the provider rows.

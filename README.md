@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/akwnnwastaken/UsageBar/releases/download/v2.5.2/UsageBar-2.5.2-macOS-arm64.zip"><strong>Download for macOS</strong></a>
+  <a href="https://github.com/akwnnwastaken/UsageBar/releases/download/v2.5.3/UsageBar-2.5.3-macOS-arm64.zip"><strong>Download for macOS</strong></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/akwnnwastaken/UsageBar/releases/download/windows-v2.4.0/UsageBar-Setup-x64.exe"><strong>Download for Windows</strong></a>
 </p>
@@ -60,19 +60,19 @@ Only timestamps and integer remaining percentages are stored, keyed by provider/
 
 ## Downloads
 
-**macOS 2.5.2** and **Windows 2.4.0** are the current public downloads. macOS and Windows use separate release tags and can ship on different dates.
+**macOS 2.5.3** and **Windows 2.4.0** are the current public downloads. macOS and Windows use separate release tags and can ship on different dates.
 
-**macOS 2.5.2** is the first release signed with Apple Developer ID and notarized by Apple. It recognizes the official standalone Codex CLI, checks access control lists on provider executable paths, removes the retired iPhone companion, and improves handling of malformed quota responses. See the [cleanup guide](docs/retired-mobile-sync.md) if you previously used the companion.
+**macOS 2.5.3** keeps the menu open while you change settings, turns the bottom of the menu into a compact bar, and uses a softer rounded type. It is signed with Apple Developer ID and notarized by Apple, like **macOS 2.5.2**, the first such release, which recognizes the official standalone Codex CLI, checks access control lists on provider executable paths, removes the retired iPhone companion, and improves handling of malformed quota responses. See the [cleanup guide](docs/retired-mobile-sync.md) if you previously used the companion.
 
-The upcoming versions are **macOS 2.5.3** and **Windows 2.5.0**. The macOS update keeps the menu open while you change settings, turns the bottom of the menu into a compact bar, and uses a softer rounded type.
+The upcoming Windows version is **Windows 2.5.0**.
 
-**Türkçe:** Yayımlanmış indirme sürümleri **macOS 2.5.2** ve **Windows 2.4.0**. macOS 2.5.2, Apple Developer ID ile imzalanan ve Apple tarafından noter onayından (notarization) geçen ilk sürümdür. Resmî bağımsız Codex CLI kurulumunu tanır, sağlayıcı komut yollarındaki erişim denetim listelerini (ACL) kontrol eder, iPhone eşlikçisini kaldırır ve hatalı kota yanıtlarını daha güvenli işler. Daha önce eşlikçiyi kullandıysanız [temizlik kılavuzuna](docs/retired-mobile-sync.md#türkçe) bakın. Hazırlanan sürümler **macOS 2.5.3** ve **Windows 2.5.0**. macOS güncellemesinde ayarları değiştirirken menü açık kalır, menünün altı derli toplu bir çubuk olur ve yazılar daha yumuşak, yuvarlatılmış görünür.
+**Türkçe:** Yayımlanmış indirme sürümleri **macOS 2.5.3** ve **Windows 2.4.0**. macOS 2.5.3'te ayarları değiştirirken menü açık kalır, menünün altı derli toplu bir çubuk olur ve yazılar daha yumuşak, yuvarlatılmış görünür. Apple Developer ID ile imzalanır ve Apple tarafından noter onayından (notarization) geçer; bunu ilk yapan sürüm olan macOS 2.5.2 resmî bağımsız Codex CLI kurulumunu tanır, sağlayıcı komut yollarındaki erişim denetim listelerini (ACL) kontrol eder, iPhone eşlikçisini kaldırır ve hatalı kota yanıtlarını daha güvenli işler. Daha önce eşlikçiyi kullandıysanız [temizlik kılavuzuna](docs/retired-mobile-sync.md#türkçe) bakın. Hazırlanan Windows sürümü **Windows 2.5.0**.
 
 **macOS and Windows 2.4.0** add optional rolling seven-day history for each provider’s overall weekly quota, viewed in a separate chart. Recording is off by default and independent of mini charts. macOS uses native Liquid Glass on macOS 26+ and a system material on older supported versions; Windows keeps its native tray interface.
 
 | Platform | Package | Download | Release notes |
 | --- | --- | --- | --- |
-| macOS 13+ · Apple Silicon | `UsageBar-2.5.2-macOS-arm64.zip` | [Download ZIP](https://github.com/akwnnwastaken/UsageBar/releases/download/v2.5.2/UsageBar-2.5.2-macOS-arm64.zip) | [`v2.5.2`](https://github.com/akwnnwastaken/UsageBar/releases/tag/v2.5.2) |
+| macOS 13+ · Apple Silicon | `UsageBar-2.5.3-macOS-arm64.zip` | [Download ZIP](https://github.com/akwnnwastaken/UsageBar/releases/download/v2.5.3/UsageBar-2.5.3-macOS-arm64.zip) | [`v2.5.3`](https://github.com/akwnnwastaken/UsageBar/releases/tag/v2.5.3) |
 | Windows 10 1809+ · x64 | `UsageBar-Setup-x64.exe` | [Download installer](https://github.com/akwnnwastaken/UsageBar/releases/download/windows-v2.4.0/UsageBar-Setup-x64.exe) | [`windows-v2.4.0`](https://github.com/akwnnwastaken/UsageBar/releases/tag/windows-v2.4.0) |
 | Windows 10 1809+ · x64 | `UsageBar-Windows-x64.zip` | [Download portable ZIP](https://github.com/akwnnwastaken/UsageBar/releases/download/windows-v2.4.0/UsageBar-Windows-x64.zip) | [`windows-v2.4.0`](https://github.com/akwnnwastaken/UsageBar/releases/tag/windows-v2.4.0) |
 
@@ -158,7 +158,7 @@ Windows end-user packages are self-contained; no separate .NET Runtime installat
 
 #### macOS
 
-1. Download `UsageBar-2.5.2-macOS-arm64.zip` from the [`v2.5.2` release](https://github.com/akwnnwastaken/UsageBar/releases/tag/v2.5.2).
+1. Download `UsageBar-2.5.3-macOS-arm64.zip` from the [`v2.5.3` release](https://github.com/akwnnwastaken/UsageBar/releases/tag/v2.5.3).
 2. Extract the ZIP and move `UsageBar.app` to the **Applications** folder.
 3. Open UsageBar and connect a provider from the `%—` icon in the menu bar.
 
@@ -196,13 +196,13 @@ The installer deliberately does not launch UsageBar automatically. The autostart
 Compare the download with the `.sha256` file on the Release page:
 
 ```sh
-shasum -a 256 ~/Downloads/UsageBar-2.5.2-macOS-arm64.zip
+shasum -a 256 ~/Downloads/UsageBar-2.5.3-macOS-arm64.zip
 ```
 
 Verify GitHub build provenance for the CI-produced package:
 
 ```sh
-gh attestation verify ~/Downloads/UsageBar-2.5.2-macOS-arm64.zip \
+gh attestation verify ~/Downloads/UsageBar-2.5.3-macOS-arm64.zip \
   --repo akwnnwastaken/UsageBar \
   --signer-workflow akwnnwastaken/UsageBar/.github/workflows/release-candidate.yml
 ```
