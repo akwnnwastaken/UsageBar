@@ -536,7 +536,8 @@ require_present_in_function \
 # başlık satırındaki hızlı yenileme / güç denetimlerini de sabitler: eski
 # alttaki "Çık" satırı ve ara sürümdeki ayrı üst başlık satırı geri gelmez,
 # güç simgesi gerçekten uygulamadan çıkar, yenileme simgesi mevcut yenileme
-# yolunu ve metin satırıyla aynı uygunluk kuralını kullanır.
+# yolunu ve ortak uygunluk kuralını kullanır. Menü öğeleri `appendMenuItems()`
+# içinde kurulur; `rebuildMenu()` yalnızca eski öğeleri yenileriyle değiştirir.
 menu_disclosure_tokens='menuDisclosure|MenuDisclosureState|revealsLowerControls|chevronSymbolName|hostsQuickControls|addQuickControls|quickControlsLeft|canRefreshNow'
 
 # Durum tek bir yerde kurulur, tek bir yerde değişir ve hiçbir yerde saklanmaz.
@@ -567,12 +568,22 @@ scan_forbidden_in_function \
   'private func rebuildMenu\(\)' \
   'MenuDisclosureState\(|\.toggle\('
 
+scan_forbidden_in_function \
+  "Menü öğe kurulumu açılır durumunu sıfırlıyor" \
+  'private func appendMenuItems\(\)' \
+  'MenuDisclosureState\(|\.toggle\('
+
+require_present_in_function \
+  "Menü kurulumu öğeleri ortak kurulumdan almıyor" \
+  'private func rebuildMenu\(\)' \
+  '^        appendMenuItems\(\)$'
+
 # Kurulum bellekteki durumu okur ve alt bölümü yalnızca o açıkken kurar; dil
 # değişimi, yenileme ve diğer olağan kurulumlar aynı yoldan geçer. Denetim ise
 # durumu çevirip aynı kurulumu çağırır.
 require_present_in_function \
   "Menü kurulumu alt bölümü açılır durumuna göre kurmuyor" \
-  'private func rebuildMenu\(\)' \
+  'private func appendMenuItems\(\)' \
   '^        guard menuDisclosure\.revealsLowerControls else \{ return \}$'
 
 require_next_line_in_function \
@@ -601,7 +612,7 @@ scan_forbidden \
 require_present_in_function \
   "Güç simgesi power sembolü + mevcut çıkış eylemi + etiketle kurulmuyor" \
   'private func addQuickControls\(to' \
-  '^        let quitButton = menuIconButton\(symbolName: "power", label: text\.quit, action: #selector\(quit\)\)$'
+  '^        let quitButton = menuIconButton\(symbolName: "power", label: text\.quit, action: #selector\(quit\), weight: \.bold\)$'
 
 require_present_in_function \
   "Çıkış eylemi uygulamayı sonlandırmıyor" \
@@ -621,11 +632,11 @@ require_next_line_in_function \
   "Yenileme simgesi mevcut yenileme eylemine bağlı değil" \
   'private func addQuickControls\(to' \
   '^            label: isRefreshing \? text\.refreshing : text\.refreshNow,$' \
-  '^            action: #selector\(refresh\)$'
+  '^            action: #selector\(refresh\),$'
 
 # Yenileme uygunluğu tek bir kuraldır: yenileme sürerken ya da uygun sağlayıcı
-# yokken ne simge ne metin satırı etkindir. Kural tek yerde yazılır, iki yerde
-# okunur.
+# yokken yenileme simgesi etkin değildir. Kural tek yerde yazılır. Ayrı metin
+# "Şimdi yenile" satırı kaldırıldı ve geri gelmez.
 require_present_in_function \
   "Yenileme uygunluk kuralı beklenen ifade değil" \
   'private var canRefreshNow' \
@@ -636,16 +647,9 @@ require_present_in_function \
   'private func addQuickControls\(to' \
   '^        refreshButton\.isEnabled = canRefreshNow$'
 
-require_present_in_function \
-  "Metin Şimdi yenile satırı ortak uygunluk kuralını okumuyor" \
-  'private func rebuildMenu\(\)' \
-  '^        refreshItem\.isEnabled = canRefreshNow$'
-
-require_next_line_in_function \
-  "Metin Şimdi yenile satırı mevcut yenileme eylemini kaybetti" \
-  'private func rebuildMenu\(\)' \
-  '^            title: isRefreshing \? text\.refreshing : text\.refreshNow,$' \
-  '^            action: #selector\(refresh\),$'
+scan_forbidden \
+  "Ayrı metin Şimdi yenile satırı hâlâ üretiliyor" \
+  'title: isRefreshing \? text\.refreshing : text\.refreshNow'
 
 scan_forbidden \
   "Yenileme uygunluğu ortak kuralın dışında yeniden yazılıyor" \
@@ -656,7 +660,7 @@ scan_forbidden \
 # yinelemez; yenileme yolu (`refresh()`) bu sunum bayrağını hiç görmez.
 require_present_in_function \
   "İlk sağlayıcı kartı hızlı denetimleri barındırmıyor" \
-  'private func rebuildMenu\(\)' \
+  'private func appendMenuItems\(\)' \
   '^                hostsQuickControls: index == 0$'
 
 require_occurrences \
@@ -669,7 +673,7 @@ scan_forbidden \
 
 require_next_line_in_function \
   "Sağlayıcısız satır yalnızca bağlı sağlayıcı yokken kurulmuyor" \
-  'private func rebuildMenu\(\)' \
+  'private func appendMenuItems\(\)' \
   '^        if connectedNames\.isEmpty \{$' \
   '^            addQuickControlsRow\(\)$'
 
