@@ -1,13 +1,13 @@
 # Production release for macOS and Windows
 
-UsageBar uses a solo maintainer model. macOS `v2.5.2` and Windows
+UsageBar uses a solo maintainer model. macOS `v2.5.3` and Windows
 `windows-v2.5.0` can ship on different dates from separately reviewed
 `main` commits. The macOS release workflow uses only the macOS tag and macOS
 build. Pull requests still build and test both platforms. A manual dispatch
 with empty inputs produces staging artifacts for the selected platform.
 The existing signed macOS `v2.5.0` and `v2.5.1` tags record unpublished
-candidates. The `v2.5.1` release stays in draft. The next macOS release uses
-`v2.5.2` (build 40).
+candidates. The `v2.5.1` release stays in draft. macOS `v2.5.2` (build 40) is
+published. The next macOS release uses `v2.5.3` (build 41).
 
 ## Repository setup
 

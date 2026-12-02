@@ -62,9 +62,9 @@ Only timestamps and integer remaining percentages are stored, keyed by provider/
 
 Version **2.4.0** is the current public download for both platforms. macOS and Windows use separate release tags and can ship on different dates.
 
-The upcoming versions are **macOS 2.5.2** and **Windows 2.5.0**. The macOS update recognizes the official standalone Codex CLI, removes the retired iPhone companion, and improves handling of malformed quota responses. See the [cleanup guide](docs/retired-mobile-sync.md) if you previously used the companion.
+The upcoming versions are **macOS 2.5.3** and **Windows 2.5.0**. The macOS update keeps the menu open while you change settings, turns the bottom of the menu into a compact bar, and uses a softer rounded type. It also includes the 2.5.2 changes: it recognizes the official standalone Codex CLI, removes the retired iPhone companion, and improves handling of malformed quota responses. See the [cleanup guide](docs/retired-mobile-sync.md) if you previously used the companion.
 
-**Türkçe:** Yayımlanmış indirme sürümü her iki platformda da **2.4.0**. Hazırlanan sürümler **macOS 2.5.2** ve **Windows 2.5.0**. macOS güncellemesi resmî bağımsız Codex CLI kurulumunu tanır, iPhone eşlikçisini kaldırır ve hatalı kota yanıtlarını daha güvenli işler. Daha önce eşlikçiyi kullandıysanız [temizlik kılavuzuna](docs/retired-mobile-sync.md#türkçe) bakın.
+**Türkçe:** Yayımlanmış indirme sürümü her iki platformda da **2.4.0**. Hazırlanan sürümler **macOS 2.5.3** ve **Windows 2.5.0**. macOS güncellemesinde ayarları değiştirirken menü açık kalır, menünün altı derli toplu bir çubuk olur ve yazılar daha yumuşak, yuvarlatılmış görünür. 2.5.2 değişikliklerini de içerir: resmî bağımsız Codex CLI kurulumunu tanır, iPhone eşlikçisini kaldırır ve hatalı kota yanıtlarını daha güvenli işler. Daha önce eşlikçiyi kullandıysanız [temizlik kılavuzuna](docs/retired-mobile-sync.md#türkçe) bakın.
 
 **macOS and Windows 2.4.0** add optional rolling seven-day history for each provider’s overall weekly quota, viewed in a separate chart. Recording is off by default and independent of mini charts. macOS uses native Liquid Glass on macOS 26+ and a system material on older supported versions; Windows keeps its native tray interface.
 
