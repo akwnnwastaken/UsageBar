@@ -1328,7 +1328,11 @@ final class SoftMenuRowView: NSView {
         (item.title as NSString).draw(at: NSPoint(x: 26, y: 3), withAttributes: attributes)
     }
 
-    override func mouseUp(with event: NSEvent) { perform() }
+    override func mouseUp(with event: NSEvent) {
+        // Releasing outside the row cancels, as it does for a plain item.
+        guard bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+        perform()
+    }
 
     @discardableResult
     private func perform() -> Bool {
@@ -2201,8 +2205,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateWeeklyHistoryWindow()
         // The item whose submenu is open is kept in place, so a change made in
         // that submenu (or a refresh finishing meanwhile) leaves it open.
-        let openSubmenuOwner = menu.items.first {
+        guard let openSubmenuOwner = menu.items.first(where: {
             $0.submenu != nil && ($0.isHighlighted || $0.submenu?.highlightedItem != nil)
+        }) else {
+            menu.removeAllItems()
+            appendMenuItems()
+            return
         }
         let oldCount = menu.items.count
         appendMenuItems()
