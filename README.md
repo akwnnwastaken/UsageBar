@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/akwnnwastaken/UsageBar/releases/download/v2.4.0/UsageBar-2.4.0-macOS-arm64.zip"><strong>Download for macOS</strong></a>
+  <a href="https://github.com/akwnnwastaken/UsageBar/releases/download/v2.5.2/UsageBar-2.5.2-macOS-arm64.zip"><strong>Download for macOS</strong></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/akwnnwastaken/UsageBar/releases/download/windows-v2.4.0/UsageBar-Setup-x64.exe"><strong>Download for Windows</strong></a>
 </p>
@@ -60,17 +60,19 @@ Only timestamps and integer remaining percentages are stored, keyed by provider/
 
 ## Downloads
 
-Version **2.4.0** is the current public download for both platforms. macOS and Windows use separate release tags and can ship on different dates.
+**macOS 2.5.2** and **Windows 2.4.0** are the current public downloads. macOS and Windows use separate release tags and can ship on different dates.
 
-The upcoming versions are **macOS 2.5.2** and **Windows 2.5.0**. The macOS update recognizes the official standalone Codex CLI, removes the retired iPhone companion, and improves handling of malformed quota responses. See the [cleanup guide](docs/retired-mobile-sync.md) if you previously used the companion.
+**macOS 2.5.2** is the first release signed with Apple Developer ID and notarized by Apple. It recognizes the official standalone Codex CLI, checks access control lists on provider executable paths, removes the retired iPhone companion, and improves handling of malformed quota responses. See the [cleanup guide](docs/retired-mobile-sync.md) if you previously used the companion.
 
-**Türkçe:** Yayımlanmış indirme sürümü her iki platformda da **2.4.0**. Hazırlanan sürümler **macOS 2.5.2** ve **Windows 2.5.0**. macOS güncellemesi resmî bağımsız Codex CLI kurulumunu tanır, iPhone eşlikçisini kaldırır ve hatalı kota yanıtlarını daha güvenli işler. Daha önce eşlikçiyi kullandıysanız [temizlik kılavuzuna](docs/retired-mobile-sync.md#türkçe) bakın.
+The upcoming versions are **macOS 2.5.3** and **Windows 2.5.0**. The macOS update keeps the menu open while you change settings, turns the bottom of the menu into a compact bar, and uses a softer rounded type.
+
+**Türkçe:** Yayımlanmış indirme sürümleri **macOS 2.5.2** ve **Windows 2.4.0**. macOS 2.5.2, Apple Developer ID ile imzalanan ve Apple tarafından noter onayından (notarization) geçen ilk sürümdür. Resmî bağımsız Codex CLI kurulumunu tanır, sağlayıcı komut yollarındaki erişim denetim listelerini (ACL) kontrol eder, iPhone eşlikçisini kaldırır ve hatalı kota yanıtlarını daha güvenli işler. Daha önce eşlikçiyi kullandıysanız [temizlik kılavuzuna](docs/retired-mobile-sync.md#türkçe) bakın. Hazırlanan sürümler **macOS 2.5.3** ve **Windows 2.5.0**. macOS güncellemesinde ayarları değiştirirken menü açık kalır, menünün altı derli toplu bir çubuk olur ve yazılar daha yumuşak, yuvarlatılmış görünür.
 
 **macOS and Windows 2.4.0** add optional rolling seven-day history for each provider’s overall weekly quota, viewed in a separate chart. Recording is off by default and independent of mini charts. macOS uses native Liquid Glass on macOS 26+ and a system material on older supported versions; Windows keeps its native tray interface.
 
 | Platform | Package | Download | Release notes |
 | --- | --- | --- | --- |
-| macOS 13+ · Apple Silicon | `UsageBar-2.4.0-macOS-arm64.zip` | [Download ZIP](https://github.com/akwnnwastaken/UsageBar/releases/download/v2.4.0/UsageBar-2.4.0-macOS-arm64.zip) | [`v2.4.0`](https://github.com/akwnnwastaken/UsageBar/releases/tag/v2.4.0) |
+| macOS 13+ · Apple Silicon | `UsageBar-2.5.2-macOS-arm64.zip` | [Download ZIP](https://github.com/akwnnwastaken/UsageBar/releases/download/v2.5.2/UsageBar-2.5.2-macOS-arm64.zip) | [`v2.5.2`](https://github.com/akwnnwastaken/UsageBar/releases/tag/v2.5.2) |
 | Windows 10 1809+ · x64 | `UsageBar-Setup-x64.exe` | [Download installer](https://github.com/akwnnwastaken/UsageBar/releases/download/windows-v2.4.0/UsageBar-Setup-x64.exe) | [`windows-v2.4.0`](https://github.com/akwnnwastaken/UsageBar/releases/tag/windows-v2.4.0) |
 | Windows 10 1809+ · x64 | `UsageBar-Windows-x64.zip` | [Download portable ZIP](https://github.com/akwnnwastaken/UsageBar/releases/download/windows-v2.4.0/UsageBar-Windows-x64.zip) | [`windows-v2.4.0`](https://github.com/akwnnwastaken/UsageBar/releases/tag/windows-v2.4.0) |
 
@@ -156,27 +158,15 @@ Windows end-user packages are self-contained; no separate .NET Runtime installat
 
 #### macOS
 
-1. Download `UsageBar-2.4.0-macOS-arm64.zip` from the [`v2.4.0` release](https://github.com/akwnnwastaken/UsageBar/releases/tag/v2.4.0).
+1. Download `UsageBar-2.5.2-macOS-arm64.zip` from the [`v2.5.2` release](https://github.com/akwnnwastaken/UsageBar/releases/tag/v2.5.2).
 2. Extract the ZIP and move `UsageBar.app` to the **Applications** folder.
 3. Open UsageBar and connect a provider from the `%—` icon in the menu bar.
 
 > [!WARNING]
-> This package is for Apple Silicon (`arm64`) only. It is ad hoc signed but not yet notarized by Apple, so macOS may show a verification warning on first launch. Follow the steps below only for the official Release file from this repository.
-
-**Approve the first-launch warning safely**
-
-1. Try to open UsageBar once.
-2. In the verification warning, click **Done** instead of **Move to Bin**.
-3. Open Apple menu → **System Settings** → **Privacy & Security**.
-4. In the **Security** section, click **Open Anyway** for UsageBar.
-5. Authenticate with Touch ID or your Mac login password, then click **Open**.
-
-Approval is required only on the first launch of the same app. If **Open Anyway** is missing, try opening UsageBar again and return to the same section; macOS exposes the option for about one hour after the launch attempt.
+> This package is for Apple Silicon (`arm64`) only. It is signed with Apple Developer ID and notarized by Apple, so it opens on first launch without a Gatekeeper warning.
 
 > [!CAUTION]
-> Do not disable Gatekeeper globally or run arbitrary `sudo`, `spctl`, or `xattr` commands from the internet. If macOS reports known malware, do not continue; delete the file and download it again from the official Release.
-
-Apple's official guidance: [Open an app Apple cannot check for malicious software](https://support.apple.com/guide/mac-help/mchleab3a043/mac)
+> If macOS still blocks UsageBar or reports known malware, do not continue and do not use **Open Anyway**: delete the file and download it again from the official Release. Do not disable Gatekeeper globally or run arbitrary `sudo`, `xattr`, or Gatekeeper-disabling `spctl` commands from the internet.
 
 #### Windows installer — recommended
 
@@ -206,18 +196,26 @@ The installer deliberately does not launch UsageBar automatically. The autostart
 Compare the download with the `.sha256` file on the Release page:
 
 ```sh
-shasum -a 256 ~/Downloads/UsageBar-2.4.0-macOS-arm64.zip
+shasum -a 256 ~/Downloads/UsageBar-2.5.2-macOS-arm64.zip
 ```
 
 Verify GitHub build provenance for the CI-produced package:
 
 ```sh
-gh attestation verify ~/Downloads/UsageBar-2.4.0-macOS-arm64.zip \
+gh attestation verify ~/Downloads/UsageBar-2.5.2-macOS-arm64.zip \
   --repo akwnnwastaken/UsageBar \
   --signer-workflow akwnnwastaken/UsageBar/.github/workflows/release-candidate.yml
 ```
 
 SHA-256 checks that the file did not change; attestation checks that the package was produced by this repository's GitHub Actions workflow.
+
+Check the Developer ID signature and Apple notarization of the installed app:
+
+```sh
+spctl --assess --type execute --verbose=4 /Applications/UsageBar.app
+```
+
+The result should say `accepted` and `source=Notarized Developer ID`.
 
 #### Windows
 
@@ -305,7 +303,7 @@ The Windows app does not use Windows Credential Manager, read credential files, 
 - **iPhone eşlikçi uygulamasını kullandınız mı?** Özellik güncel kaynakta kaldırıldı. Eski telefon bağlantısı, Anahtar Zinciri kaydı ve Tailscale rotası için [temizlik adımlarına](docs/retired-mobile-sync.md#türkçe) bakın.
 
 - **Windows icon is missing:** Check the `^` overflow area on the taskbar.
-- **macOS blocks the app:** Use only the **Privacy & Security → Open Anyway** flow above; do not disable Gatekeeper.
+- **macOS blocks the app:** Delete it and download the ZIP again from the official Release, then check its SHA-256. Do not use **Open Anyway** or disable Gatekeeper.
 - **SmartScreen warns:** Verify the download with SHA-256. Do not disable SmartScreen globally.
 - **A provider will not connect:** Confirm that the corresponding Codex or Claude Code installation is signed in, then try again in UsageBar.
 - **Claude Code is not signed in (macOS):** Choose **Sign in to Claude…** under the Claude card and finish in the browser, or run `claude auth login` in Terminal. Claude Code normally keeps itself signed in, but the sign-in can still expire (for example after a long idle period or a sign-out elsewhere).

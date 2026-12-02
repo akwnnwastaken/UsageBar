@@ -9,9 +9,21 @@ Releases before v1.5.2 are listed on the
 
 ## [Unreleased]
 
-## macOS 2.5.2 (unpublished)
+## macOS 2.5.3 (unpublished)
 
-This release includes the macOS changes from the unpublished 2.5.0 and 2.5.1 candidates. The production package is prepared for Developer ID signing and Apple notarization.
+### Changed
+- macOS: the bottom of the menu is a compact bar with labelled buttons for language, **Start at login** and **Diagnostics** (copies the diagnostics summary), above a caption line with the last update time and version. The separate **Refresh now** row is gone; refresh with the circular-arrow button on the first card. **Usage history** sits with the other settings, above the provider rows.
+- macOS: menünün altı derli toplu bir çubuk oldu: dil, **Açılışta başlat** ve **Tanılama** (tanılama özetini kopyalar) yazılı düğmeleri, altında son güncelleme saati ve sürüm satırı. Ayrı **Şimdi yenile** satırı kaldırıldı; yenilemek için ilk karttaki dairesel ok düğmesini kullanın. **Kullanım geçmişi** diğer ayarlarla birlikte, sağlayıcı satırlarının üstünde.
+- macOS: the menu uses a softer, rounded and slightly bolder type. **Show in menu bar** is a capsule selector, and the refresh and quit icons are a little bolder.
+- macOS: menü daha yumuşak, yuvarlatılmış ve bir tık kalın yazı kullanır. **Üst çubukta göster** kapsül şeklinde bir seçici oldu; yenile ve çıkış simgeleri biraz kalınlaştı.
+
+### Fixed
+- macOS: changing a setting (language, colors, refresh interval, history, provider options, launch at login) no longer closes the menu.
+- macOS: bir ayarı değiştirmek (dil, renkler, yenileme aralığı, geçmiş, sağlayıcı seçenekleri, açılışta başlatma) artık menüyü kapatmaz.
+
+## macOS 2.5.2 - 2026-11-12
+
+The first macOS release signed with Apple Developer ID and notarized by Apple. It includes the macOS changes from the unpublished 2.5.0 and 2.5.1 candidates.
 
 ### Removed
 - macOS: retire Mobile Sync and the iPhone companion source, including widgets,
@@ -32,6 +44,10 @@ This release includes the macOS changes from the unpublished 2.5.0 and 2.5.1 can
 
 - macOS: use the temporary signing Keychain for Developer ID certificate-chain lookup, then restore the runner’s original search list.
 - macOS: Developer ID sertifika zinciri için geçici Anahtar Zinciri kullanılır. İşlem sonunda runner’ın önceki arama listesi geri yüklenir.
+
+### Security
+- macOS: check access control lists (ACLs) on Codex and Claude executable paths, symlinks and parent directories, and reject grants that allow changing path entries, file contents or permissions.
+- macOS: Codex ve Claude komut yollarında, sembolik bağlantılarda ve üst klasörlerde erişim denetim listeleri (ACL) kontrol edilir; yol girdilerini, dosya içeriğini veya izinleri değiştirmeye izin veren yetkiler reddedilir.
 
 ## Windows 2.5.0 (unpublished)
 

@@ -86,6 +86,15 @@ struct Localizer {
     var clearUsageHistory: String { pick("Mini grafik geçmişini temizle", "Clear mini-chart history") }
     var copyDiagnostics: String { pick("Tanılama özetini kopyala", "Copy diagnostics") }
     var launchAtLogin: String { pick("Mac açılışında başlat", "Launch at login") }
+    var launchAtLoginShort: String { pick("Açılışta başlat", "Start at login") }
+    var diagnosticsShort: String { pick("Tanılama", "Diagnostics") }
+    var copied: String { pick("Kopyalandı", "Copied") }
+    var copyDiagnosticsHelp: String {
+        pick(
+            "Hata bildirirken paylaşmak için tanılama özetini (sürüm, macOS, sağlayıcı durumu) panoya kopyalar",
+            "Copies a diagnostics summary (version, macOS, provider status) to share when reporting a problem"
+        )
+    }
     var loginItemFailed: String { pick("Başlangıç ayarı değiştirilemedi", "Could not change login item") }
     var loginItemNeedsApproval: String { pick("onay gerekli", "approval required") }
 
@@ -1275,6 +1284,203 @@ final class UsageSparklineView: NSView {
     }
 }
 
+/// The lower menu's soft type: SF Pro Rounded, a step heavier than regular.
+enum MenuTypography {
+    static func rounded(_ size: CGFloat, _ weight: NSFont.Weight = .medium) -> NSFont {
+        let base = NSFont.systemFont(ofSize: size, weight: weight)
+        return base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: size) } ?? base
+    }
+}
+
+/// A settings submenu row. AppKit closes a menu on every click of a plain
+/// item, which made each settings change close the whole menu; this row runs
+/// its item's action itself, so a change leaves the menu open. Rows that open
+/// a window or a confirmation pass `keepsMenuOpen: false` and close it first,
+/// as a plain item would. Title, state and enablement are read from the
+/// enclosing item at draw time, so a rebuild only has to replace the item.
+final class SoftMenuRowView: NSView {
+    private let keepsMenuOpen: Bool
+    private let role: NSAccessibility.Role
+
+    init(item: NSMenuItem, keepsMenuOpen: Bool, role: NSAccessibility.Role) {
+        self.keepsMenuOpen = keepsMenuOpen
+        self.role = role
+        let titleWidth = (item.title as NSString).size(withAttributes: [.font: MenuTypography.rounded(13)]).width
+        super.init(frame: NSRect(x: 0, y: 0, width: ceil(titleWidth) + 46, height: 22))
+        autoresizingMask = [.width]
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let item = enclosingMenuItem else { return }
+        let highlighted = item.isHighlighted && item.isEnabled
+        if highlighted {
+            NSColor.selectedContentBackgroundColor.setFill()
+            NSBezierPath(roundedRect: bounds.insetBy(dx: 5, dy: 0), xRadius: 5, yRadius: 5).fill()
+        }
+        let color: NSColor = !item.isEnabled ? .tertiaryLabelColor
+            : highlighted ? .selectedMenuItemTextColor : .labelColor
+        let attributes: [NSAttributedString.Key: Any] = [.font: MenuTypography.rounded(13), .foregroundColor: color]
+        if item.state == .on {
+            ("✓" as NSString).draw(at: NSPoint(x: 10, y: 3), withAttributes: attributes)
+        }
+        (item.title as NSString).draw(at: NSPoint(x: 26, y: 3), withAttributes: attributes)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        // Releasing outside the row cancels, as it does for a plain item.
+        guard bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+        perform()
+    }
+
+    @discardableResult
+    private func perform() -> Bool {
+        guard let item = enclosingMenuItem, item.isEnabled, let action = item.action else { return false }
+        if keepsMenuOpen {
+            // The action rebuilds the menu, which releases this row mid-call.
+            withExtendedLifetime((self, item)) { _ = NSApp.sendAction(action, to: item.target, from: item) }
+        } else {
+            var root = item.menu
+            while let parent = root?.supermenu { root = parent }
+            root?.cancelTracking()
+            // Run after tracking ends, like a plain item: windows and alerts
+            // presented inside the tracking loop stay undrawn.
+            DispatchQueue.main.async { _ = NSApp.sendAction(action, to: item.target, from: item) }
+        }
+        return true
+    }
+
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { role }
+    override func accessibilityLabel() -> String? { enclosingMenuItem?.title }
+    override func accessibilityValue() -> Any? { role == .button ? nil : (enclosingMenuItem?.state == .on ? 1 : 0) }
+    override func isAccessibilityEnabled() -> Bool { enclosingMenuItem?.isEnabled ?? false }
+    override func accessibilityPerformPress() -> Bool { perform() }
+}
+
+/// A round, softly filled button for the menu's bottom bar.
+final class SoftCapsuleButton: NSButton {
+    var fillColor: NSColor = .quaternaryLabelColor { didSet { needsDisplay = true } }
+
+    override func draw(_ dirtyRect: NSRect) {
+        (isHighlighted ? NSColor.tertiaryLabelColor : fillColor).setFill()
+        let radius = bounds.height / 2
+        NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).fill()
+        super.draw(dirtyRect)
+    }
+}
+
+/// A capsule segmented control: a soft track with a capsule under the chosen
+/// segment. Each segment is a radio button, so VoiceOver reads the choice.
+final class SoftSegmentedControl: NSView {
+    private(set) var selectedSegment: Int
+    private weak var target: AnyObject?
+    private let action: Selector
+    private var segments: [SoftSegmentButton] = []
+
+    init(frame: NSRect, labels: [String], selectedSegment: Int, target: AnyObject, action: Selector) {
+        self.selectedSegment = selectedSegment
+        self.target = target
+        self.action = action
+        super.init(frame: frame)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.radioGroup)
+        let inset: CGFloat = 3
+        let width = (frame.width - inset * 2) / CGFloat(max(labels.count, 1))
+        for (index, label) in labels.enumerated() {
+            // The convenience initializer, as for the menu's other buttons: a
+            // button set up from init(frame:) was measured widening the open menu.
+            let segment = SoftSegmentButton(title: label, target: self, action: #selector(choose(_:)))
+            segment.isBordered = false
+            segment.font = MenuTypography.rounded(12, .semibold)
+            segment.setAccessibilityRole(.radioButton)
+            segment.tag = index
+            segment.frame = NSRect(x: inset + width * CGFloat(index), y: inset, width: width, height: frame.height - inset * 2)
+            addSubview(segment)
+            segments.append(segment)
+        }
+        updateSelection()
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    @objc private func choose(_ sender: NSButton) {
+        guard sender.tag != selectedSegment else { return }
+        selectedSegment = sender.tag
+        updateSelection()
+        NSApp.sendAction(action, to: target, from: self)
+    }
+
+    private func updateSelection() {
+        segments.forEach { $0.isChosen = $0.tag == selectedSegment }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.quaternaryLabelColor.setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2).fill()
+    }
+}
+
+final class SoftSegmentButton: NSButton {
+    var isChosen = false {
+        didSet {
+            contentTintColor = isChosen ? .labelColor : .secondaryLabelColor
+            setAccessibilityValue(isChosen ? 1 : 0)
+            needsDisplay = true
+        }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        if isChosen {
+            NSColor.tertiaryLabelColor.setFill()
+            NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2).fill()
+        }
+        super.draw(dirtyRect)
+    }
+}
+
+/// Rebuilding the menu while one of its submenus is open must not remove that
+/// submenu's owner: the open submenu would close under the pointer.
+enum MenuReconciler {
+    /// `menu` holds `oldCount` old items followed by freshly built ones. Drops
+    /// the old items. When `kept` (an old item whose submenu is open) has a
+    /// fresh counterpart — same position among submenu owners — `kept` stays,
+    /// takes the counterpart's place, title and rows, and the counterpart goes.
+    static func replaceOldItems(in menu: NSMenu, oldCount: Int, keeping kept: NSMenuItem?) {
+        let old = Array(menu.items.prefix(oldCount))
+        let fresh = Array(menu.items.dropFirst(oldCount))
+        let oldOwners = old.filter { $0.submenu != nil }
+        let freshOwners = fresh.filter { $0.submenu != nil }
+        guard
+            let kept,
+            let ordinal = oldOwners.firstIndex(where: { $0 === kept }),
+            oldOwners.count == freshOwners.count,
+            let keptSubmenu = kept.submenu,
+            let freshSubmenu = freshOwners[ordinal].submenu
+        else {
+            old.forEach(menu.removeItem)
+            return
+        }
+        let counterpart = freshOwners[ordinal]
+        kept.title = counterpart.title
+        kept.attributedTitle = counterpart.attributedTitle
+        kept.image = counterpart.image
+        let rows = freshSubmenu.items
+        freshSubmenu.removeAllItems()
+        keptSubmenu.removeAllItems()
+        rows.forEach(keptSubmenu.addItem)
+
+        for item in old where item !== kept { menu.removeItem(item) }
+        // `kept` is first now; the fresh items built before its counterpart move ahead of it.
+        for (index, item) in fresh.prefix(while: { $0 !== counterpart }).enumerated() {
+            menu.removeItem(item)
+            menu.insertItem(item, at: index)
+        }
+        menu.removeItem(counterpart)
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private enum PreferenceKey {
         static let codexConnected = "provider.codex.connected"
@@ -1997,7 +2203,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// provider is decided down there.
     private func rebuildMenu() {
         updateWeeklyHistoryWindow()
-        menu.removeAllItems()
+        // The item whose submenu is open is kept in place, so a change made in
+        // that submenu (or a refresh finishing meanwhile) leaves it open.
+        guard let openSubmenuOwner = menu.items.first(where: {
+            $0.submenu != nil && ($0.isHighlighted || $0.submenu?.highlightedItem != nil)
+        }) else {
+            menu.removeAllItems()
+            appendMenuItems()
+            return
+        }
+        let oldCount = menu.items.count
+        appendMenuItems()
+        MenuReconciler.replaceOldItems(in: menu, oldCount: oldCount, keeping: openSubmenuOwner)
+    }
+
+    private func appendMenuItems() {
         let connectedNames = connectedProviderNames
         if connectedNames.isEmpty {
             addQuickControlsRow()
@@ -2045,57 +2265,130 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             addMenuBarAppearanceSettings()
             addUsageColorSettings()
             addRefreshIntervalSettings()
-            addProviderManagementItems(connectedNames)
-            menu.addItem(.separator())
         }
-
         addUsageHistorySettings()
-        addLanguageSelector()
-        addLaunchAtLoginItem()
+        if !connectedNames.isEmpty {
+            menu.addItem(.separator())
+            addProviderManagementItems(connectedNames)
+        }
         menu.addItem(.separator())
+        addFooterBar()
+    }
 
-        if let lastUpdated {
-            let item = NSMenuItem(
-                title: text.lastUpdated(formattedTime(lastUpdated)),
-                action: nil,
-                keyEquivalent: ""
-            )
-            item.isEnabled = false
-            menu.addItem(item)
+    /// The bottom bar: language, launch at login and diagnostics as soft
+    /// labelled pills, with the last update time and version in a caption row
+    /// beneath them. Buttons in a view row act without closing the menu.
+    private func addFooterBar() {
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 276, height: 54))
+        var nextX: CGFloat = 12
+        func place(_ button: SoftCapsuleButton, titles: [String]) {
+            // Wide enough for every title it can show, so a swap never clips.
+            let width = titles.map { title -> CGFloat in
+                button.title = title
+                return button.intrinsicContentSize.width
+            }.max() ?? 0
+            button.title = titles[0]
+            // Measured to fit both languages inside 276 pt, "Kopyalandı" included.
+            button.frame = NSRect(x: nextX, y: 24, width: ceil(width) + 10, height: 24)
+            container.addSubview(button)
+            nextX = button.frame.maxX + 4
         }
 
-        let refreshItem = NSMenuItem(
-            title: isRefreshing ? text.refreshing : text.refreshNow,
-            action: #selector(refresh),
-            keyEquivalent: ""
+        let isTurkish = language == .turkish
+        let languageButton = softButton(
+            symbolName: "globe",
+            label: "\(text.languageTitle): \(isTurkish ? "Türkçe" : "English")",
+            action: #selector(toggleLanguage)
         )
-        refreshItem.target = self
-        refreshItem.isEnabled = canRefreshNow
-        menu.addItem(refreshItem)
+        place(languageButton, titles: [isTurkish ? "TR" : "EN"])
 
-        let diagnosticsItem = NSMenuItem(
-            title: text.copyDiagnostics,
-            action: #selector(copyDiagnostics),
-            keyEquivalent: ""
+        let loginStatus = SMAppService.mainApp.status
+        let loginSuffix = loginStatus == .requiresApproval ? " (\(text.loginItemNeedsApproval))" : ""
+        let loginButton = softButton(
+            symbolName: loginStatus == .enabled ? "checkmark.circle.fill"
+                : loginStatus == .requiresApproval ? "exclamationmark.circle" : "circle",
+            label: text.launchAtLogin + loginSuffix,
+            action: #selector(toggleLaunchAtLogin)
         )
-        diagnosticsItem.target = self
-        menu.addItem(diagnosticsItem)
+        let loginTint: NSColor? = loginStatus == .enabled ? .systemGreen
+            : loginStatus == .requiresApproval ? .systemOrange : nil
+        if let loginTint {
+            loginButton.contentTintColor = loginTint
+            loginButton.fillColor = loginTint.withAlphaComponent(0.2)
+        }
+        loginButton.setAccessibilityRole(.checkBox)
+        loginButton.setAccessibilityValue(loginStatus == .enabled ? 1 : loginStatus == .requiresApproval ? 2 : 0)
+        place(loginButton, titles: [text.launchAtLoginShort])
 
-        menu.addItem(.separator())
-        let versionItem = NSMenuItem(
-            title: text.appVersion(AppMetadata.version, AppMetadata.build),
-            action: nil,
-            keyEquivalent: ""
+        let diagnosticsButton = softButton(
+            symbolName: "doc.on.doc",
+            label: text.copyDiagnostics,
+            action: #selector(copyDiagnostics(_:))
         )
-        versionItem.isEnabled = false
-        menu.addItem(versionItem)
+        diagnosticsButton.toolTip = text.copyDiagnosticsHelp
+        place(diagnosticsButton, titles: [text.diagnosticsShort, text.copied])
+
+        let status: String
+        switch (isRefreshing, lastUpdated) {
+        case (true, let time?): status = "\(text.refreshing) · \(formattedTime(time))"
+        case (true, nil): status = text.refreshing
+        case (false, let time?): status = text.lastUpdated(formattedTime(time))
+        case (false, nil): status = ""
+        }
+        let version = text.appVersion(AppMetadata.version, AppMetadata.build)
+        for (line, alignment) in [(status, NSTextAlignment.left), (version, .right)] where !line.isEmpty {
+            let label = NSTextField(labelWithString: line)
+            label.font = MenuTypography.rounded(10)
+            label.textColor = .tertiaryLabelColor
+            label.alignment = alignment
+            label.lineBreakMode = .byTruncatingTail
+            label.frame = NSRect(x: 14, y: 5, width: 248, height: 14)
+            container.addSubview(label)
+        }
+
+        let item = NSMenuItem()
+        item.view = container
+        menu.addItem(item)
+    }
+
+    private func softButton(symbolName: String, label: String, action: Selector) -> SoftCapsuleButton {
+        let configuration = NSImage.SymbolConfiguration(pointSize: 11, weight: .semibold)
+        let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: label)?
+            .withSymbolConfiguration(configuration) ?? NSImage()
+        image.isTemplate = true
+        let button = SoftCapsuleButton(image: image, target: self, action: action)
+        button.isBordered = false
+        button.imagePosition = .imageLeading
+        button.imageHugsTitle = true
+        button.font = MenuTypography.rounded(11, .semibold)
+        button.contentTintColor = .secondaryLabelColor
+        button.toolTip = label
+        button.setAccessibilityLabel(label)
+        return button
+    }
+
+    /// A lower-menu root row in the same rounded type as its submenu rows.
+    private func soften(_ item: NSMenuItem) {
+        item.attributedTitle = NSAttributedString(string: item.title, attributes: [.font: MenuTypography.rounded(13)])
+    }
+
+    /// Adds `item` to `submenu` as a soft row. Settings changes keep the menu
+    /// open; rows that open a window or a confirmation pass `keepsMenuOpen: false`.
+    private func addSoftRow(
+        _ item: NSMenuItem,
+        to submenu: NSMenu,
+        keepsMenuOpen: Bool = true,
+        role: NSAccessibility.Role = .checkBox
+    ) {
+        item.view = SoftMenuRowView(item: item, keepsMenuOpen: keepsMenuOpen, role: role)
+        submenu.addItem(item)
     }
 
     /// Whether a refresh can be started right now: not while one is in
     /// flight, and not while every connected provider is paused — the action
     /// would launch no provider, so it must not look available. The quick
-    /// refresh control and the textual "Refresh now" row both read this, so
-    /// they can never disagree.
+    /// refresh control reads this, so it never offers a refresh that would
+    /// launch nothing.
     private var canRefreshNow: Bool {
         !isRefreshing && !eligibleProviderNames.isEmpty
     }
@@ -2115,13 +2408,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let refreshButton = menuIconButton(
             symbolName: "arrow.clockwise",
             label: isRefreshing ? text.refreshing : text.refreshNow,
-            action: #selector(refresh)
+            action: #selector(refresh),
+            weight: .bold
         )
         refreshButton.isEnabled = canRefreshNow
         refreshButton.frame = NSRect(x: Self.quickControlsLeft, y: centerY - 9, width: 18, height: 18)
         container.addSubview(refreshButton)
 
-        let quitButton = menuIconButton(symbolName: "power", label: text.quit, action: #selector(quit))
+        let quitButton = menuIconButton(symbolName: "power", label: text.quit, action: #selector(quit), weight: .bold)
         quitButton.frame = NSRect(x: 276 - 12 - 18, y: centerY - 9, width: 18, height: 18)
         container.addSubview(quitButton)
     }
@@ -2162,8 +2456,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// label and its tooltip. The image initializer is deliberate: it is the
     /// form the menu's 276 pt width was physically verified with, while a button
     /// set up from `init(frame:)` was measured widening the open menu.
-    private func menuIconButton(symbolName: String, label: String, action: Selector) -> NSButton {
-        let configuration = NSImage.SymbolConfiguration(pointSize: 11, weight: .semibold)
+    private func menuIconButton(
+        symbolName: String,
+        label: String,
+        action: Selector,
+        weight: NSFont.Weight = .semibold
+    ) -> NSButton {
+        let configuration = NSImage.SymbolConfiguration(pointSize: 11, weight: weight)
         let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: label)?
             .withSymbolConfiguration(configuration) ?? NSImage()
         image.isTemplate = true
@@ -2198,25 +2497,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let container = NSView(frame: NSRect(x: 0, y: 0, width: 276, height: 58))
 
         let label = NSTextField(labelWithString: text.showInMenuBar)
-        label.font = .systemFont(ofSize: 11, weight: .medium)
+        label.font = MenuTypography.rounded(11, .semibold)
         label.textColor = .secondaryLabelColor
         label.frame = NSRect(x: 12, y: 37, width: 252, height: 16)
         container.addSubview(label)
 
-        let selector = NSSegmentedControl(
+        let selectedSegment: Int
+        if supportsAutomatic && autoRotateProviders {
+            selectedSegment = 0
+        } else {
+            let providerIndex = providerNames.firstIndex(of: selectedProviderName ?? "") ?? 0
+            selectedSegment = providerIndex + (supportsAutomatic ? 1 : 0)
+        }
+        let selector = SoftSegmentedControl(
+            frame: NSRect(x: 12, y: 7, width: 252, height: 28),
             labels: labels,
-            trackingMode: .selectOne,
+            selectedSegment: selectedSegment,
             target: self,
             action: #selector(selectStatusProvider(_:))
         )
-        selector.segmentStyle = .rounded
-        selector.frame = NSRect(x: 12, y: 7, width: 252, height: 28)
-        if supportsAutomatic && autoRotateProviders {
-            selector.selectedSegment = 0
-        } else {
-            let providerIndex = providerNames.firstIndex(of: selectedProviderName ?? "") ?? 0
-            selector.selectedSegment = providerIndex + (supportsAutomatic ? 1 : 0)
-        }
+        selector.setAccessibilityLabel(text.showInMenuBar)
         container.addSubview(selector)
 
         let item = NSMenuItem()
@@ -2234,34 +2534,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         )
         resetItem.target = self
         resetItem.state = showResetInMenuBar ? .on : .off
-        submenu.addItem(resetItem)
+        addSoftRow(resetItem, to: submenu)
         rootItem.submenu = submenu
+        soften(rootItem)
         menu.addItem(rootItem)
-    }
-
-    private func addLanguageSelector() {
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 276, height: 58))
-
-        let label = NSTextField(labelWithString: text.languageTitle)
-        label.font = .systemFont(ofSize: 11, weight: .medium)
-        label.textColor = .secondaryLabelColor
-        label.frame = NSRect(x: 12, y: 37, width: 252, height: 16)
-        container.addSubview(label)
-
-        let selector = NSSegmentedControl(
-            labels: ["Türkçe", "English"],
-            trackingMode: .selectOne,
-            target: self,
-            action: #selector(selectLanguage(_:))
-        )
-        selector.segmentStyle = .rounded
-        selector.frame = NSRect(x: 12, y: 7, width: 252, height: 28)
-        selector.selectedSegment = language == .turkish ? 0 : 1
-        container.addSubview(selector)
-
-        let item = NSMenuItem()
-        item.view = container
-        menu.addItem(item)
     }
 
     private func addUsageColorSettings() {
@@ -2275,7 +2551,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         )
         enabledItem.target = self
         enabledItem.state = usageColorsEnabled ? .on : .off
-        submenu.addItem(enabledItem)
+        addSoftRow(enabledItem, to: submenu)
         submenu.addItem(.separator())
 
         for preset in UsageAlertPreset.allCases {
@@ -2288,10 +2564,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.representedObject = preset.rawValue
             item.state = usageAlertPreset == preset ? .on : .off
             item.isEnabled = usageColorsEnabled
-            submenu.addItem(item)
+            addSoftRow(item, to: submenu, role: .radioButton)
         }
 
         rootItem.submenu = submenu
+        soften(rootItem)
         menu.addItem(rootItem)
     }
 
@@ -2308,10 +2585,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.target = self
             item.representedObject = interval.rawValue
             item.state = refreshInterval == interval ? .on : .off
-            submenu.addItem(item)
+            addSoftRow(item, to: submenu, role: .radioButton)
         }
 
         rootItem.submenu = submenu
+        soften(rootItem)
         menu.addItem(rootItem)
     }
 
@@ -2326,7 +2604,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         )
         enabledItem.target = self
         enabledItem.state = usageHistoryEnabled ? .on : .off
-        submenu.addItem(enabledItem)
+        addSoftRow(enabledItem, to: submenu)
 
         let clearItem = NSMenuItem(
             title: text.clearUsageHistory,
@@ -2335,21 +2613,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         )
         clearItem.target = self
         clearItem.isEnabled = usageHistory.values.contains { !$0.isEmpty }
-        submenu.addItem(clearItem)
+        addSoftRow(clearItem, to: submenu, role: .button)
         submenu.addItem(.separator())
         let weeklyToggle = NSMenuItem(title: text.recordWeeklyHistory, action: #selector(toggleWeeklyHistory), keyEquivalent: "")
         weeklyToggle.target = self
         weeklyToggle.state = weeklyHistoryEnabled ? .on : .off
-        submenu.addItem(weeklyToggle)
+        addSoftRow(weeklyToggle, to: submenu)
         let openWeekly = NSMenuItem(title: text.openWeeklyHistory, action: #selector(showWeeklyHistory), keyEquivalent: "")
         openWeekly.target = self
-        submenu.addItem(openWeekly)
+        addSoftRow(openWeekly, to: submenu, keepsMenuOpen: false, role: .button)
         let clearWeekly = NSMenuItem(title: text.clearWeeklyHistory, action: #selector(clearWeeklyUsageHistory), keyEquivalent: "")
         clearWeekly.target = self
         clearWeekly.isEnabled = !weeklyHistory.isEmpty
-        submenu.addItem(clearWeekly)
+        addSoftRow(clearWeekly, to: submenu, role: .button)
 
         rootItem.submenu = submenu
+        soften(rootItem)
         menu.addItem(rootItem)
     }
 
@@ -2357,19 +2636,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let submenu = NSMenu()
         submenu.autoenablesItems = false
         return submenu
-    }
-
-    private func addLaunchAtLoginItem() {
-        let status = SMAppService.mainApp.status
-        let suffix = status == .requiresApproval ? " (\(text.loginItemNeedsApproval))" : ""
-        let item = NSMenuItem(
-            title: text.launchAtLogin + suffix,
-            action: #selector(toggleLaunchAtLogin),
-            keyEquivalent: ""
-        )
-        item.target = self
-        item.state = status == .enabled ? .on : (status == .requiresApproval ? .mixed : .off)
-        menu.addItem(item)
     }
 
     /// Lets a user who never opens Terminal sign Claude Code back in. While the
@@ -2421,7 +2687,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             )
             collectItem.target = self
             collectItem.state = isCollecting ? .on : .off
-            submenu.addItem(collectItem)
+            addSoftRow(collectItem, to: submenu)
 
             let detailsItem = NSMenuItem(
                 title: text.showDetails,
@@ -2432,7 +2698,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             )
             detailsItem.target = self
             detailsItem.state = detailsVisible(providerName) ? .on : .off
-            submenu.addItem(detailsItem)
+            addSoftRow(detailsItem, to: submenu)
             submenu.addItem(.separator())
 
             let disconnectItem = NSMenuItem(
@@ -2443,9 +2709,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 keyEquivalent: ""
             )
             disconnectItem.target = self
-            submenu.addItem(disconnectItem)
+            addSoftRow(disconnectItem, to: submenu, keepsMenuOpen: false, role: .button)
 
             rootItem.submenu = submenu
+            soften(rootItem)
             menu.addItem(rootItem)
         }
     }
@@ -2499,7 +2766,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let title = NSTextField(
             labelWithString: plan.showsPausedMarker ? "\(usage.name) · \(text.paused)" : usage.name
         )
-        title.font = .systemFont(ofSize: 15, weight: .semibold)
+        title.font = MenuTypography.rounded(15, .bold)
         title.textColor = .labelColor
         // The first card lends the right end of its title row to the menu's
         // quick controls; the title stops short of them. They are menu chrome,
@@ -2533,13 +2800,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let historyRange = text.usageHistoryRange(historyModel.recordedDuration)
             let historySummary = text.usageHistorySummary(historyModel)
             let historyLabel = NSTextField(labelWithString: historyRange)
-            historyLabel.font = .systemFont(ofSize: 10, weight: .medium)
+            historyLabel.font = MenuTypography.rounded(10, .semibold)
             historyLabel.textColor = .secondaryLabelColor
             historyLabel.frame = NSRect(x: 14, y: rowTop + 43, width: width - 28, height: 13)
             container.addSubview(historyLabel)
 
             let summaryLabel = NSTextField(labelWithString: historySummary)
-            summaryLabel.font = .systemFont(ofSize: 9.5, weight: .regular)
+            summaryLabel.font = MenuTypography.rounded(9.5)
             summaryLabel.textColor = .secondaryLabelColor
             summaryLabel.lineBreakMode = .byTruncatingTail
             summaryLabel.frame = NSRect(x: 14, y: rowTop + 30, width: width - 28, height: 12)
@@ -2588,13 +2855,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let attributed = NSMutableAttributedString(
             string: displayText,
             attributes: [
-                .font: NSFont.systemFont(ofSize: 13),
+                .font: MenuTypography.rounded(13),
                 .foregroundColor: NSColor.labelColor
             ]
         )
         attributed.addAttributes(
             [
-                .font: NSFont.systemFont(ofSize: 13, weight: .semibold),
+                .font: MenuTypography.rounded(13, .bold),
                 .foregroundColor: remainingColor(remainingPercent)
             ],
             range: NSRange(location: prefix.utf16.count, length: remaining.utf16.count)
@@ -2603,7 +2870,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let resetStart = displayText.index(after: lineBreak)
             attributed.addAttributes(
                 [
-                    .font: NSFont.systemFont(ofSize: 12),
+                    .font: MenuTypography.rounded(12),
                     .foregroundColor: NSColor.secondaryLabelColor
                 ],
                 range: NSRange(resetStart..<displayText.endIndex, in: displayText)
@@ -2621,7 +2888,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return NSAttributedString(
             string: text.issue(issue),
             attributes: [
-                .font: NSFont.systemFont(ofSize: 13),
+                .font: MenuTypography.rounded(13),
                 .foregroundColor: informational ? NSColor.secondaryLabelColor : NSColor.systemRed
             ]
         )
@@ -2634,7 +2901,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 issue: issue
             ),
             attributes: [
-                .font: NSFont.systemFont(ofSize: 11),
+                .font: MenuTypography.rounded(11),
                 .foregroundColor: NSColor.systemOrange
             ]
         )
@@ -2826,7 +3093,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         rebuildMenu()
     }
 
-    @objc private func selectStatusProvider(_ sender: NSSegmentedControl) {
+    @objc private func selectStatusProvider(_ sender: SoftSegmentedControl) {
         // The list this control was built from, not a freshly derived one.
         let providerNames = selectorProviderNames
         let supportsAutomatic = providerNames.count > 1
@@ -2914,10 +3181,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         rebuildMenu()
     }
 
-    @objc private func copyDiagnostics() {
+    @objc private func copyDiagnostics(_ sender: Any?) {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setString(diagnosticsSummary(), forType: .string)
+        // The menu stays open now, so the button itself confirms the copy.
+        guard let button = sender as? NSButton else { return }
+        let configuration = NSImage.SymbolConfiguration(pointSize: 11, weight: .semibold)
+        let description = text.copyDiagnostics
+        func show(_ symbolName: String, _ title: String, on button: NSButton) {
+            button.image = NSImage(systemSymbolName: symbolName, accessibilityDescription: description)?
+                .withSymbolConfiguration(configuration)
+            button.title = title
+        }
+        show("checkmark", text.copied, on: button)
+        NSAccessibility.post(
+            element: button,
+            notification: .announcementRequested,
+            userInfo: [.announcement: text.copied]
+        )
+        let idleTitle = text.diagnosticsShort
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak button] in
+            if let button { show("doc.on.doc", idleTitle, on: button) }
+        }
     }
 
     private func diagnosticsSummary() -> String {
@@ -2976,7 +3262,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleLaunchAtLogin() {
         let service = SMAppService.mainApp
         if service.status == .requiresApproval {
-            SMAppService.openSystemSettingsLoginItems()
+            // Settings and alerts opened inside the menu's tracking loop stay
+            // behind it; close the menu first, as the old plain row did.
+            menu.cancelTracking()
+            DispatchQueue.main.async { SMAppService.openSystemSettingsLoginItems() }
             return
         }
         do {
@@ -2987,19 +3276,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             rebuildMenu()
         } catch {
-            showConnectionError(
-                title: text.loginItemFailed,
-                message: error.localizedDescription
-            )
+            menu.cancelTracking()
+            let message = error.localizedDescription
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.showConnectionError(title: self.text.loginItemFailed, message: message)
+            }
         }
     }
 
-    @objc private func selectLanguage(_ sender: NSSegmentedControl) {
-        let selectedLanguage: AppLanguage = sender.selectedSegment == 1 ? .english : .turkish
-        guard selectedLanguage != language else { return }
-        language = selectedLanguage
+    @objc private func toggleLanguage() {
+        language = language == .turkish ? .english : .turkish
         updateStatusTitle()
-        menu.cancelTracking()
         rebuildMenu()
     }
 
@@ -3150,7 +3438,7 @@ private func runSelfTest() -> Int32 {
         // its own; the row is sized by line count, so a wrapped line would clip.
         [turkish, english].allSatisfy({ localizer in
             localizer.issue(.claudeNotLoggedIn).split(separator: "\n").allSatisfy({ line in
-                (String(line) as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 13)]).width < 240
+                (String(line) as NSString).size(withAttributes: [.font: MenuTypography.rounded(13)]).width < 240
             })
         }),
         turkish.claudeSignIn == "Claude'a giriş yap…",
@@ -3963,6 +4251,39 @@ private func runSelfTest() -> Int32 {
         failedExit.exited, failedExit.status == 3
     else {
         fputs("Süreç sonlandırma regresyon testi başarısız\n", stderr)
+        return 1
+    }
+
+    // Menü açıkken yeniden kurulurken alt menüsü açık olan öğe yerinde kalmalı,
+    // başlığını ve satırlarını yenisinden almalı; diğer eski öğeler gitmeli.
+    func reconcilerMenu(_ titles: [String], ownerTitle: String, rows: [String]) -> (NSMenu, NSMenuItem) {
+        let menu = NSMenu()
+        titles.forEach { menu.addItem(NSMenuItem(title: $0, action: nil, keyEquivalent: "")) }
+        let owner = NSMenuItem(title: ownerTitle, action: nil, keyEquivalent: "")
+        owner.submenu = NSMenu()
+        rows.forEach { owner.submenu?.addItem(NSMenuItem(title: $0, action: nil, keyEquivalent: "")) }
+        menu.insertItem(owner, at: 1)
+        return (menu, owner)
+    }
+    let (keptMenu, keptOwner) = reconcilerMenu(["a", "c"], ownerTitle: "B", rows: ["off"])
+    let (freshMenu, _) = reconcilerMenu(["a2", "c2"], ownerTitle: "B2", rows: ["on", "x"])
+    let freshItems = freshMenu.items
+    freshMenu.removeAllItems()
+    freshItems.forEach(keptMenu.addItem)
+    MenuReconciler.replaceOldItems(in: keptMenu, oldCount: 3, keeping: keptOwner)
+    let (plainMenu, _) = reconcilerMenu(["a", "c"], ownerTitle: "B", rows: [])
+    let (plainFresh, _) = reconcilerMenu(["a2"], ownerTitle: "B2", rows: [])
+    let plainFreshItems = plainFresh.items
+    plainFresh.removeAllItems()
+    plainFreshItems.forEach(plainMenu.addItem)
+    MenuReconciler.replaceOldItems(in: plainMenu, oldCount: 3, keeping: nil)
+    guard
+        keptMenu.items.map(\.title) == ["a2", "B2", "c2"],
+        keptMenu.items[1] === keptOwner,
+        keptOwner.submenu?.items.map(\.title) == ["on", "x"],
+        plainMenu.items.map(\.title) == ["a2", "B2"]
+    else {
+        fputs("Menü yeniden kurma (açık alt menü) testi başarısız\n", stderr)
         return 1
     }
 
