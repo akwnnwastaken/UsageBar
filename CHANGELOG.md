@@ -21,9 +21,9 @@ Releases before v1.5.2 are listed on the
 - macOS: changing a setting (language, colors, refresh interval, history, provider options, launch at login) no longer closes the menu.
 - macOS: bir ayarı değiştirmek (dil, renkler, yenileme aralığı, geçmiş, sağlayıcı seçenekleri, açılışta başlatma) artık menüyü kapatmaz.
 
-## macOS 2.5.2
+## macOS 2.5.2 - 2026-11-12
 
-This release includes the macOS changes from the unpublished 2.5.0 and 2.5.1 candidates. The production package is prepared for Developer ID signing and Apple notarization.
+The first macOS release signed with Apple Developer ID and notarized by Apple. It includes the macOS changes from the unpublished 2.5.0 and 2.5.1 candidates.
 
 ### Removed
 - macOS: retire Mobile Sync and the iPhone companion source, including widgets,
@@ -44,6 +44,10 @@ This release includes the macOS changes from the unpublished 2.5.0 and 2.5.1 can
 
 - macOS: use the temporary signing Keychain for Developer ID certificate-chain lookup, then restore the runner’s original search list.
 - macOS: Developer ID sertifika zinciri için geçici Anahtar Zinciri kullanılır. İşlem sonunda runner’ın önceki arama listesi geri yüklenir.
+
+### Security
+- macOS: check access control lists (ACLs) on Codex and Claude executable paths, symlinks and parent directories, and reject grants that allow changing path entries, file contents or permissions.
+- macOS: Codex ve Claude komut yollarında, sembolik bağlantılarda ve üst klasörlerde erişim denetim listeleri (ACL) kontrol edilir; yol girdilerini, dosya içeriğini veya izinleri değiştirmeye izin veren yetkiler reddedilir.
 
 ## Windows 2.5.0 (unpublished)
 
